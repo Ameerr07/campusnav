@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard – CampusNav</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#060910;--surface:#0d1117;--surface2:#111827;--border:rgba(99,179,237,.12);--blue:#3b82f6;--teal:#06b6d4;--violet:#8b5cf6;--green:#22c55e;--red:#f87171;--text:#e2e8f0;--muted:#64748b}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(59,130,246,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+    .navbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;background:rgba(6,9,16,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+    .nav-brand{font-family:'Space Mono',monospace;font-size:15px;font-weight:700;color:var(--blue)}
+    .nav-right{display:flex;align-items:center;gap:14px}
+    .logout-btn{padding:7px 14px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);border-radius:8px;color:var(--red);font-size:13px;cursor:pointer;transition:background .2s}
+    .logout-btn:hover{background:rgba(248,113,113,.2)}
+    .shell{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:28px 24px 60px}
+    .page-title{font-family:'Space Mono',monospace;font-size:26px;font-weight:700;margin-bottom:4px}
+    .page-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+    .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px 20px;position:relative;overflow:hidden}
+    .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+    .stat-card.blue::before{background:linear-gradient(90deg,var(--blue),var(--teal))}
+    .stat-card.violet::before{background:linear-gradient(90deg,var(--violet),var(--blue))}
+    .stat-card.green::before{background:linear-gradient(90deg,var(--green),var(--teal))}
+    .stat-card.red::before{background:linear-gradient(90deg,var(--red),#f97316)}
+    .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+    .stat-value{font-family:'Space Mono',monospace;font-size:30px;font-weight:700;line-height:1}
+    .stat-value.blue{color:var(--blue)} .stat-value.violet{color:var(--violet)}
+    .stat-value.green{color:var(--green)} .stat-value.red{color:var(--red)}
+    .stat-sub{font-size:11px;color:var(--muted);margin-top:5px}
+    .section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+    .section-ttl{font-family:'Space Mono',monospace;font-size:13px;font-weight:700}
+    .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .search-inp{padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;width:200px}
+    .search-inp:focus{border-color:var(--blue)}
+    .export-btn{padding:8px 14px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);border-radius:8px;color:var(--blue);font-size:13px;cursor:pointer}
+    .export-btn:hover{background:rgba(59,130,246,.2)}
+    .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:28px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    thead{background:rgba(255,255,255,.03)}
+    th{padding:11px 14px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--border)}
+    td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+    tbody tr:hover{background:rgba(255,255,255,.025)}
+    tbody tr:last-child td{border-bottom:none}
+    .pass-code{font-family:'Space Mono',monospace;font-size:11px;color:var(--teal);letter-spacing:.1em}
+    .inside-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+    .exited-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;color:var(--muted);border:1px solid rgba(255,255,255,.08)}
+    .exit-btn{padding:4px 10px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);border-radius:6px;color:var(--red);font-size:12px;cursor:pointer}
+    .exit-btn:hover{background:rgba(248,113,113,.2)}
+    .toast-stack{position:fixed;right:20px;bottom:24px;display:flex;flex-direction:column;gap:8px;z-index:100}
+    .toast{padding:10px 14px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:tIn .3s ease both}
+    @keyframes tIn{from{opacity:0;transform:translateX(20px)}}
+    .toast-ok{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.25);color:var(--green)}
+    .toast-err{background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.25);color:var(--red)}
+    .ann-form{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:28px}
+    .ann-form h3{font-size:13px;font-weight:700;margin-bottom:12px;color:var(--muted)}
+    .ann-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .ann-fields input,.ann-fields select{padding:9px 12px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none}
+    .add-btn{padding:9px 16px;background:var(--blue);color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-top:10px}
+    .ann-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04)}
+    .ann-row:last-child{border-bottom:none}
+    .del-btn{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);color:var(--red);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer}
+    @media(max-width:700px){.ann-fields{grid-template-columns:1fr}.stats-row{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <span class="nav-brand">⬡ CAMPUSNAV ADMIN</span>
+  <div class="nav-right">
+    <span id="clockEl" style="font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;"></span>
+    <button class="logout-btn" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+<div class="shell">
+  <h1 class="page-title">Dashboard</h1>
+  <p class="page-sub">Live campus visitor intelligence · Sathyabama Institute</p>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card blue"><div class="stat-label">Total Today</div><div class="stat-value blue" id="statTotal">—</div></div>
+    <div class="stat-card green"><div class="stat-label">Inside Now</div><div class="stat-value green" id="statInside">—</div></div>
+    <div class="stat-card red"><div class="stat-label">Exited Today</div><div class="stat-value red" id="statExited">—</div></div>
+    <div class="stat-card violet"><div class="stat-label">Top Block</div><div class="stat-value violet" id="statPopular" style="font-size:14px;margin-top:6px;">—</div></div>
+    <div class="stat-card blue"><div class="stat-label">Frequent (3+)</div><div class="stat-value blue" id="statFrequent">—</div></div>
+  </div>
+
+  <!-- Visitor table -->
+  <div class="section-hdr">
+    <span class="section-ttl">Visitor Log</span>
+    <div class="toolbar">
+      <input class="search-inp" id="visitorSearch" placeholder="Search name, phone…" oninput="filterTable()">
+      <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="export-btn" onclick="loadAll()">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Block</th><th>Arrival</th><th>Exit</th><th>Pass</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="vTable"><tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted);">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Announcements -->
+  <div class="section-hdr"><span class="section-ttl">Announcements</span></div>
+  <div class="ann-form">
+    <h3>Add Announcement</h3>
+    <div class="ann-fields">
+      <input id="annTitle" placeholder="Title" style="grid-column:span 2">
+      <select id="annType"><option value="info">ℹ️ Info</option><option value="event">📅 Event</option><option value="alert">⚠️ Alert</option></select>
+    </div>
+    <div class="ann-fields" style="margin-top:8px;">
+      <input id="annBody" placeholder="Body text" style="grid-column:span 3">
+    </div>
+    <button class="add-btn" onclick="addAnnouncement()">+ Add</button>
+  </div>
+  <div class="table-wrap" id="annList" style="padding:4px 0;"></div>
+
+</div>
+<div class="toast-stack" id="toastStack"></div>
+<script>
+const API   = "http://localhost:4000"
+let allRows = []
+
+function toast(msg, type="ok") {
+  const s = document.getElementById("toastStack")
+  const t = document.createElement("div")
+  t.className = "toast toast-" + type
+  t.innerHTML = `<div style="width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0"></div>${msg}`
+  s.appendChild(t); setTimeout(()=>t.remove(),3500)
+}
+
+function logout() {
+  localStorage.removeItem("adminToken"); window.location.href="login.html"
+}
+
+// Auth guard
+const token = localStorage.getItem("adminToken")
+if (!token) window.location.href = "login.html"
+
+// Clock
+setInterval(()=>{
+  const el=document.getElementById("clockEl")
+  if(el) el.textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})
+},1000)
+
+function fmt(v){if(!v)return"—";const d=new Date(v);return isNaN(d)?v:d.toLocaleString([],{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")}
+
+async function loadDashboard() {
+  const res = await fetch(API+"/api/visitors/dashboard").catch(()=>null)
+  if(!res||!res.ok) return
+  const d = await res.json()
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v??"—"}
+  set("statTotal",d.totalVisitors); set("statInside",d.insideVisitors)
+  set("statExited",d.exitedToday); set("statPopular",d.popularBlock)
+  set("statFrequent",d.frequentVisitors)
+}
+
+async function loadAll() {
+  const res = await fetch(API+"/api/visitors",{headers:{"x-admin-token":token}}).catch(()=>null)
+  if(!res){toast("Backend offline","err");return}
+  if(res.status===401){toast("Session expired","err");logout();return}
+  allRows = await res.json()
+  renderTable(allRows)
+}
+
+function renderTable(rows) {
+  const tb = document.getElementById("vTable")
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted);">No visitors yet.</td></tr>`;return}
+  tb.innerHTML = rows.map(v=>`
+    <tr>
+      <td style="color:var(--muted);font-size:11px;">${v.id}</td>
+      <td>${esc(v.name)} ${v.is_frequent?"⭐":""}</td>
+      <td>${esc(v.phone)}</td>
+      <td>${esc(v.block)}</td>
+      <td style="font-size:12px;">${fmt(v.arrival_time)}</td>
+      <td style="font-size:12px;">${fmt(v.exit_time)}</td>
+      <td class="pass-code">${esc(v.pass_code||"—")}</td>
+      <td>${!v.exit_time?`<span class="inside-pill">● Inside</span>`:`<span class="exited-pill">Exited</span>`}</td>
+      <td>${!v.exit_time?`<button class="exit-btn" onclick="doExit(${v.id})">Exit</button>`:""}</td>
+    </tr>`).join("")
+}
+
+function filterTable() {
+  const q = document.getElementById("visitorSearch").value.toLowerCase()
+  if(!q){renderTable(allRows);return}
+  renderTable(allRows.filter(v=>v.name.toLowerCase().includes(q)||v.phone.includes(q)||(v.pass_code||"").toLowerCase().includes(q)))
+}
+
+async function doExit(id) {
+  const res = await fetch(`${API}/api/visitors/${id}/exit`,{method:"PATCH",headers:{"x-admin-token":token,"Content-Type":"application/json"}}).catch(()=>null)
+  if(!res||!res.ok){toast("Exit failed","err");return}
+  toast("Visitor marked as exited.")
+  loadAll(); loadDashboard()
+}
+
+async function exportCSV() {
+  const rows = allRows
+  if(!rows.length){toast("No data to export","err");return}
+  let csv="ID,Name,Phone,Block,Arrival,Exit,Pass Code\n"
+  rows.forEach(v=>{csv+=`${v.id},"${v.name}","${v.phone}","${v.block}","${fmt(v.arrival_time)}","${fmt(v.exit_time)}","${v.pass_code||""}"\n`})
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}))
+  a.download="campus_visitors.csv"; a.click()
+}
+
+async function loadAnnouncements() {
+  const res = await fetch(API+"/api/announcements").catch(()=>null)
+  if(!res||!res.ok){document.getElementById("annList").innerHTML=`<p style="padding:14px;color:var(--muted);font-size:13px;">Could not load.</p>`;return}
+  const list = await res.json()
+  const el = document.getElementById("annList")
+  if(!list.length){el.innerHTML=`<p style="padding:14px;color:var(--muted);font-size:13px;">No announcements.</p>`;return}
+  el.innerHTML = list.map(a=>`
+    <div class="ann-row">
+      <div>
+        <b style="font-size:13px;">${esc(a.title)}</b>
+        <span style="margin-left:8px;font-size:11px;padding:2px 6px;border-radius:5px;background:rgba(99,179,237,.1);color:#93c5fd;">${a.type}</span>
+        ${a.pinned?'<span style="margin-left:5px;font-size:11px;">📌</span>':""}
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">${esc(a.body)}</div>
+      </div>
+      <button class="del-btn" onclick="delAnn(${a.id})">✕ Delete</button>
+    </div>`).join("")
+}
+
+async function addAnnouncement() {
+  const title = document.getElementById("annTitle").value.trim()
+  const body  = document.getElementById("annBody").value.trim()
+  const type  = document.getElementById("annType").value
+  if(!title||!body){toast("Fill title and body","err");return}
+  const res = await fetch(API+"/api/announcements",{
+    method:"POST",headers:{"Content-Type":"application/json","x-admin-token":token},
+    body:JSON.stringify({title,body,type})
+  }).catch(()=>null)
+  if(!res||!res.ok){toast("Failed to add","err");return}
+  document.getElementById("annTitle").value=""
+  document.getElementById("annBody").value=""
+  toast("Announcement added!")
+  loadAnnouncements()
+}
+
+async function delAnn(id) {
+  await fetch(`${API}/api/announcements/${id}`,{method:"DELETE",headers:{"x-admin-token":token}}).catch(()=>{})
+  loadAnnouncements()
+}
+
+loadDashboard(); loadAll(); loadAnnouncements()
+setInterval(()=>{loadDashboard();loadAll()},15000)
+</script>
+</body>
+</html>

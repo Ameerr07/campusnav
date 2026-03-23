@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Guard View – CampusNav</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#060910;--surface:#0d1117;--border:rgba(99,179,237,.12);--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--yellow:#f59e0b;--text:#e2e8f0;--muted:#64748b}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .topbar{background:rgba(6,9,16,.95);border-bottom:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;backdrop-filter:blur(10px)}
+    .topbar-brand{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;color:var(--blue)}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .shell{padding:16px;max-width:500px;margin:0 auto}
+    .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:10px;margin-top:18px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
+    .stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+    .stat-v{font-family:'Space Mono',monospace;font-size:22px;font-weight:700}
+    .stat-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:3px}
+    .bl{color:var(--blue)}.gl{color:var(--green)}.yl{color:var(--yellow)}
+    .cap-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+    .cap-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .cap-name{font-weight:700;font-size:15px}
+    .cap-cnt{font-family:'Space Mono',monospace;font-size:13px}
+    .cap-bar{height:7px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
+    .cap-fill{height:100%;border-radius:999px;transition:width .4s}
+    .c-ok{background:var(--green)}.c-warn{background:var(--yellow)}.c-danger{background:var(--red)}
+    .tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+    .t-ok{background:rgba(34,197,94,.15);color:var(--green)}.t-warn{background:rgba(245,158,11,.15);color:var(--yellow)}.t-full{background:rgba(239,68,68,.15);color:var(--red)}
+    .vrow{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+    .vav{width:40px;height:40px;border-radius:50%;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden}
+    .vav img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+    .vname{font-weight:600;font-size:14px}
+    .vmeta{font-size:12px;color:var(--muted);margin-top:1px}
+    .vpass{font-family:'Space Mono',monospace;font-size:11px;color:var(--blue);margin-top:2px}
+    .in-badge{margin-left:auto;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.2);flex-shrink:0}
+    .ex-badge{margin-left:auto;padding:4px 9px;border-radius:999px;font-size:11px;color:var(--muted);border:1px solid rgba(255,255,255,.07);flex-shrink:0}
+    .search{width:100%;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;margin-bottom:12px}
+    .search:focus{border-color:var(--blue)}
+    .refresh-btn{width:100%;padding:11px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);border-radius:10px;color:var(--blue);font-size:13px;font-weight:600;cursor:pointer;margin-top:14px;font-family:'DM Sans',sans-serif}
+    .updated{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+    .back{display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--blue);text-decoration:none}
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <span class="topbar-brand">🛡️ GUARD VIEW</span>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span id="clockEl" style="font-size:12px;color:var(--muted);"></span>
+    <div class="live-dot"></div>
+  </div>
+</div>
+<div class="shell">
+  <div class="lbl">Campus Overview</div>
+  <div class="stats">
+    <div class="stat"><div class="stat-v bl" id="gTotal">—</div><div class="stat-l">Total</div></div>
+    <div class="stat"><div class="stat-v gl" id="gInside">—</div><div class="stat-l">Inside</div></div>
+    <div class="stat"><div class="stat-v yl" id="gFull">—</div><div class="stat-l">Full Blocks</div></div>
+  </div>
+  <div class="lbl">Block Occupancy</div>
+  <div id="capGrid"><div style="color:var(--muted);font-size:13px;padding:12px;">Loading…</div></div>
+  <div class="lbl">Visitor Search</div>
+  <input class="search" id="gSearch" placeholder="Search name or pass code…" oninput="filterList()">
+  <div class="lbl">Recent Check-ins</div>
+  <div id="vList"><div style="color:var(--muted);font-size:13px;padding:12px;">Loading…</div></div>
+  <button class="refresh-btn" onclick="loadAll()">🔄 Refresh</button>
+  <div class="updated" id="updatedEl"></div>
+  <a href="index.html" class="back">← Back to CampusNav</a>
+</div>
+<script>
+const API = "http://localhost:4000"
+let allV  = []
+
+setInterval(()=>{
+  const el=document.getElementById("clockEl")
+  if(el) el.textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})
+},1000)
+
+function fmt(v){if(!v)return"—";const d=new Date(v);return isNaN(d)?v:d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}
+
+async function loadCapacity() {
+  const res = await fetch(API+"/api/visitors/by-block").catch(()=>null)
+  if(!res||!res.ok){document.getElementById("capGrid").innerHTML=`<p style="color:var(--muted);font-size:13px;">No data.</p>`;return}
+  const data = await res.json()
+  const grid = document.getElementById("capGrid")
+  let full = 0
+  if(!data.length){grid.innerHTML=`<p style="color:var(--muted);font-size:13px;">No visitors on campus.</p>`;return}
+  grid.innerHTML = data.map(b=>{
+    const pct = Math.round((b.count/b.limit)*100)
+    const cls = pct>=100?"c-danger":pct>=75?"c-warn":"c-ok"
+    const tag = pct>=100?`<span class="tag t-full">FULL</span>`:pct>=75?`<span class="tag t-warn">BUSY</span>`:`<span class="tag t-ok">OK</span>`
+    if(pct>=100) full++
+    return `<div class="cap-card">
+      <div class="cap-top"><span class="cap-name">${b.block}</span>${tag}</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:12px;color:var(--muted);">${b.count} / ${b.limit} visitors</span>
+        <span class="cap-cnt" style="color:${pct>=100?'var(--red)':pct>=75?'var(--yellow)':'var(--green)'};">${pct}%</span>
+      </div>
+      <div class="cap-bar"><div class="cap-fill ${cls}" style="width:${Math.min(pct,100)}%"></div></div>
+    </div>`
+  }).join("")
+  document.getElementById("gFull").textContent = full
+}
+
+async function loadVisitors() {
+  const token = localStorage.getItem("adminToken")||""
+  const res   = await fetch(API+"/api/visitors",{headers:{"x-admin-token":token}}).catch(()=>null)
+  if(!res||!res.ok){
+    document.getElementById("vList").innerHTML=`<p style="color:var(--muted);font-size:13px;padding:8px;">
+      <a href="login.html" style="color:var(--blue);">Login as admin</a> to see visitor list.</p>`
+    return
+  }
+  allV = await res.json()
+  const inside = allV.filter(v=>!v.exit_time).length
+  document.getElementById("gInside").textContent = inside
+  document.getElementById("gTotal").textContent  = allV.length
+  renderList(allV.slice(0,40))
+}
+
+function renderList(list) {
+  const el = document.getElementById("vList")
+  if(!list.length){el.innerHTML=`<p style="color:var(--muted);font-size:13px;padding:8px;">No visitors found.</p>`;return}
+  el.innerHTML = list.map(v=>`
+    <div class="vrow">
+      <div class="vav">${v.photo_data?`<img src="${v.photo_data}" alt="">`:"👤"}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="vname">${v.name} ${v.is_frequent?"⭐":""}</div>
+        <div class="vmeta">${v.block} · ${fmt(v.arrival_time)}</div>
+        <div class="vpass">${v.pass_code||"—"}</div>
+      </div>
+      ${!v.exit_time?`<div class="in-badge">Inside</div>`:`<div class="ex-badge">Exited</div>`}
+    </div>`).join("")
+}
+
+function filterList() {
+  const q = document.getElementById("gSearch").value.toLowerCase()
+  if(!q){renderList(allV.slice(0,40));return}
+  renderList(allV.filter(v=>v.name.toLowerCase().includes(q)||(v.pass_code||"").toLowerCase().includes(q)||v.phone.includes(q)))
+}
+
+async function loadAll() {
+  await Promise.all([loadCapacity(), loadVisitors()])
+  document.getElementById("updatedEl").textContent = "Updated: "+new Date().toLocaleTimeString()
+}
+
+loadAll()
+setInterval(loadAll, 20000)
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login – CampusNav</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#060910;--surface:#0d1117;--border:rgba(99,179,237,.15);--blue:#3b82f6;--text:#e2e8f0;--muted:#64748b;--error:#f87171}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(59,130,246,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+    .card{position:relative;z-index:1;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 36px;width:min(420px,92%);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+    .brand{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--blue);margin-bottom:4px}
+    .subtitle{font-size:13px;color:var(--muted);margin-bottom:28px}
+    .field{margin-bottom:16px}
+    .field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+    .field input{width:100%;padding:12px 14px;background:rgba(255,255,255,.06);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+    .field input:focus{border-color:var(--blue)}
+    .btn{width:100%;padding:13px;background:var(--blue);color:white;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;transition:background .2s}
+    .btn:hover{background:#2563eb}
+    .err{color:var(--error);font-size:13px;margin-top:10px;display:none}
+    .hint{font-size:11px;color:var(--muted);margin-top:16px;text-align:center}
+    .back{display:block;text-align:center;margin-top:14px;font-size:13px;color:var(--blue);text-decoration:none}
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">⬡ CampusNav</div>
+  <div class="subtitle">Admin Portal · Sathyabama IST</div>
+  <div class="field">
+    <label>Password</label>
+    <input type="password" id="pwdInput" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()">
+  </div>
+  <button class="btn" onclick="doLogin()">Sign In</button>
+  <div class="err" id="errMsg"></div>
+  <div class="hint">Default password: <b>admin123</b> — change in production</div>
+  <a href="index.html" class="back">← Back to CampusNav</a>
+</div>
+<script>
+  const API = "http://localhost:4000"
+  async function doLogin() {
+    const pwd = document.getElementById("pwdInput").value
+    const err = document.getElementById("errMsg")
+    err.style.display = "none"
+    try {
+      const res  = await fetch(API + "/api/auth/login", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ password: pwd })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Invalid password")
+      localStorage.setItem("adminToken", data.token)
+      window.location.href = "admin.html"
+    } catch(e) {
+      err.textContent = e.message; err.style.display = "block"
+    }
+  }
+  // If already logged in, redirect
+  if (localStorage.getItem("adminToken")) window.location.href = "admin.html"
+</script>
+</body>
+</html>

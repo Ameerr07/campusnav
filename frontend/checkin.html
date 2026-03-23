@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visitor Check-In – CampusNav</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--blue:#2563eb;--bg:#f0f4ff;--surface:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--green:#22c55e;--red:#ef4444;--yellow:#f59e0b}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .card{background:var(--surface);border-radius:20px;box-shadow:0 8px 40px rgba(37,99,235,.1);padding:32px 28px;width:min(480px,100%)}
+    .brand{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.18em;color:var(--blue);margin-bottom:14px}
+    .block-badge{display:inline-flex;align-items:center;gap:7px;background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600;margin-bottom:16px}
+    h1{font-size:22px;font-weight:700;margin-bottom:4px}
+    .sub{font-size:13px;color:var(--muted);margin-bottom:22px}
+    .field{margin-bottom:14px}
+    .field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:5px}
+    .field input,.field select{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;background:white}
+    .field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+    .cap-wrap{margin-bottom:14px;display:none}
+    .cap-lbl{font-size:12px;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between}
+    .cap-bar{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+    .cap-fill{height:100%;border-radius:999px;transition:width .4s}
+    .cap-ok{background:var(--green)}.cap-warn{background:var(--yellow)}.cap-danger{background:var(--red)}
+    .freq{display:none;align-items:center;gap:8px;background:#fefce8;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+    .freq.show{display:flex}
+    .freq-t{font-size:13px;font-weight:700;color:#92400e}
+    .freq-s{font-size:11px;color:#b45309}
+    .submit-btn{width:100%;padding:13px;background:var(--blue);border:none;border-radius:10px;color:white;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:4px;transition:background .2s,transform .15s}
+    .submit-btn:hover:not(:disabled){background:#1d4ed8;transform:translateY(-1px)}
+    .submit-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .err{color:var(--red);font-size:13px;margin-top:8px;display:none}
+    /* Success */
+    .success{display:none;text-align:center;padding:8px 0}
+    .success-emoji{font-size:52px;margin-bottom:12px}
+    .success-msg{font-size:16px;font-weight:700;margin-bottom:6px}
+    .success-code{font-family:'Space Mono',monospace;font-size:24px;color:var(--blue);font-weight:700;margin:12px 0}
+    .success-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px}
+    .pass-btn{padding:10px 20px;background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin:4px}
+    .pass-btn:hover{background:#dbeafe}
+    /* Rating */
+    .rating-section{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+    .stars{display:flex;justify-content:center;gap:10px;margin:10px 0}
+    .star{font-size:28px;cursor:pointer;opacity:.4;transition:opacity .15s,transform .15s}
+    .star:hover,.star.active{opacity:1;transform:scale(1.2)}
+    .feedback-inp{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;margin-bottom:10px;resize:vertical;min-height:70px}
+    .feedback-inp:focus{border-color:var(--blue)}
+    .rate-btn{padding:9px 18px;background:var(--blue);color:white;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer}
+    .back-link{display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--blue);text-decoration:none}
+    /* Camera */
+    .cam-box{position:relative;width:100%;aspect-ratio:4/3;background:#f1f5f9;border-radius:12px;overflow:hidden;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+    .cam-box video,.cam-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .cam-ph{color:var(--muted);font-size:13px;text-align:center;padding:20px;z-index:1}
+    .cam-ctrls{display:flex;gap:8px;margin-bottom:14px}
+    .cam-btn{flex:1;padding:9px;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s}
+    .cam-start{background:#eff6ff;color:var(--blue)}.cam-snap{background:var(--blue);color:white}.cam-retake{background:#fef2f2;color:var(--red)}
+    .photo-prev{width:100%;aspect-ratio:4/3;border-radius:12px;object-fit:cover;border:2px solid var(--green);display:none;margin-bottom:10px}
+  </style>
+</head>
+<body>
+<div class="card" id="mainCard">
+  <!-- FORM VIEW -->
+  <div id="formView">
+    <div class="brand">CAMPUSNAV · SATHYABAMA IST</div>
+    <div class="block-badge" id="blockBadge">📍 Loading…</div>
+    <h1>Visitor Check-In</h1>
+    <p class="sub">Register to enter campus. Your pass will be generated instantly.</p>
+
+    <!-- Photo capture -->
+    <div class="field">
+      <label>Photo (optional)</label>
+      <div class="cam-box" id="camBox">
+        <div class="cam-ph" id="camPh"><i style="font-size:32px;opacity:.4">📷</i><br>Optional photo</div>
+        <video id="camVideo" autoplay playsinline style="display:none;"></video>
+        <canvas id="camCanvas" style="display:none;"></canvas>
+      </div>
+      <img id="photoPrev" class="photo-prev" alt="Preview">
+      <div class="cam-ctrls">
+        <button class="cam-btn cam-start" id="btnStart" onclick="startCam()">📷 Take Photo</button>
+        <button class="cam-btn cam-snap" id="btnSnap" onclick="snap()" style="display:none;">📸 Capture</button>
+        <button class="cam-btn cam-retake" id="btnRetake" onclick="retake()" style="display:none;">↺ Retake</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Full Name *</label>
+      <input id="ciName" type="text" placeholder="e.g. Arun Kumar" autocomplete="name">
+    </div>
+    <div class="field">
+      <label>Phone Number *</label>
+      <input id="ciPhone" type="tel" placeholder="e.g. 9876543210" oninput="checkFreq()" autocomplete="tel">
+    </div>
+    <div class="field">
+      <label>Destination Block</label>
+      <select id="ciBlock" onchange="checkCap()"></select>
+    </div>
+
+    <!-- Capacity -->
+    <div class="cap-wrap" id="capWrap">
+      <div class="cap-lbl"><span id="capLbl">—</span><span id="capPct">—</span></div>
+      <div class="cap-bar"><div class="cap-fill" id="capFill"></div></div>
+    </div>
+    <!-- Full warning -->
+    <div style="display:none;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:var(--red);font-size:13px;margin-bottom:12px;" id="capFullBox">
+      ⛔ <span id="capFullText">This block is at full capacity.</span>
+    </div>
+    <!-- Frequent visitor -->
+    <div class="freq" id="freqBadge">
+      <span style="font-size:20px;">⭐</span>
+      <div><div class="freq-t">Frequent Visitor</div><div class="freq-s" id="freqSub">Welcome back!</div></div>
+    </div>
+
+    <div class="err" id="errMsg"></div>
+    <button class="submit-btn" id="submitBtn" onclick="doCheckIn()">✅ Check In</button>
+  </div>
+
+  <!-- SUCCESS VIEW -->
+  <div class="success" id="successView">
+    <div class="success-emoji" id="successEmoji">✅</div>
+    <div class="success-msg" id="successMsg">Checked in successfully!</div>
+    <div class="success-label">Your Visitor Pass Code</div>
+    <div class="success-code" id="successCode">—</div>
+    <canvas id="passQR" style="border-radius:10px;margin-bottom:8px;"></canvas>
+    <div>
+      <button class="pass-btn" onclick="sharePass()">📤 Share Pass</button>
+    </div>
+    <!-- Rating -->
+    <div class="rating-section" id="ratingSection">
+      <div style="font-weight:700;font-size:14px;margin-bottom:6px;">Rate your check-in experience</div>
+      <div class="stars">
+        <span class="star" onclick="setStar(1)">★</span>
+        <span class="star" onclick="setStar(2)">★</span>
+        <span class="star" onclick="setStar(3)">★</span>
+        <span class="star" onclick="setStar(4)">★</span>
+        <span class="star" onclick="setStar(5)">★</span>
+      </div>
+      <textarea class="feedback-inp" id="feedbackTxt" placeholder="Optional feedback…"></textarea>
+      <button class="rate-btn" onclick="submitFeedback()">Submit Feedback</button>
+    </div>
+    <a href="index.html" class="back-link">← Back to CampusNav</a>
+  </div>
+</div>
+<script>
+  const API   = "http://localhost:4000"
+  const BLOCKS = ["Admin Block","IT Block","CSE Department","ECE Department","Library","Canteen","Auditorium","Boys Hostel","Girls Hostel","Sports Complex","Medical Center"]
+  const params = new URLSearchParams(window.location.search)
+  const blockParam = params.get("block") || "Admin Block"
+  const tokenParam = params.get("token")
+
+  let _stream=null, _photo=null, _vId=null, _pass=null, _rating=0
+
+  // Populate block select
+  const sel = document.getElementById("ciBlock")
+  BLOCKS.forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=b;if(b===blockParam)o.selected=true;sel.appendChild(o)})
+  document.getElementById("blockBadge").textContent="📍 "+blockParam
+
+  // Pre-fill from token
+  if(tokenParam){
+    fetch(API+"/api/pre-register/"+tokenParam).then(r=>r.ok?r.json():null).then(d=>{
+      if(!d)return
+      if(d.name) document.getElementById("ciName").value=d.name
+      if(d.phone){document.getElementById("ciPhone").value=d.phone;checkFreq()}
+      if(d.block) sel.value=d.block
+    }).catch(()=>{})
+  }
+
+  window.addEventListener("load",checkCap)
+
+  // Camera
+  async function startCam(){
+    try{
+      _stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:640,height:480},audio:false})
+      const v=document.getElementById("camVideo");v.srcObject=_stream;v.style.display="block"
+      document.getElementById("camPh").style.display="none"
+      document.getElementById("btnStart").style.display="none"
+      document.getElementById("btnSnap").style.display="flex"
+    }catch(e){alert("Camera unavailable: "+e.message)}
+  }
+  function snap(){
+    const v=document.getElementById("camVideo");const c=document.getElementById("camCanvas")
+    c.width=v.videoWidth||640;c.height=v.videoHeight||480
+    c.getContext("2d").drawImage(v,0,0)
+    _photo=c.toDataURL("image/jpeg",.7)
+    if(_stream)_stream.getTracks().forEach(t=>t.stop());v.style.display="none"
+    const p=document.getElementById("photoPrev");p.src=_photo;p.style.display="block"
+    document.getElementById("btnSnap").style.display="none"
+    document.getElementById("btnRetake").style.display="flex"
+  }
+  function retake(){
+    _photo=null
+    document.getElementById("photoPrev").style.display="none"
+    document.getElementById("btnRetake").style.display="none"
+    document.getElementById("btnStart").style.display="flex"
+    document.getElementById("camPh").style.display="block"
+    document.getElementById("camVideo").style.display="none"
+  }
+
+  // Capacity check
+  async function checkCap(){
+    const block=document.getElementById("ciBlock").value
+    document.getElementById("blockBadge").textContent="📍 "+block
+    try{
+      const res=await fetch(`${API}/api/capacity/${encodeURIComponent(block)}`)
+      const d=await res.json()
+      const pct=Math.min(Math.round((d.current/d.limit)*100),100)
+      document.getElementById("capWrap").style.display="block"
+      document.getElementById("capLbl").textContent=`${block}: ${d.current}/${d.limit}`
+      document.getElementById("capPct").textContent=pct+"%"
+      const fill=document.getElementById("capFill")
+      fill.style.width=pct+"%"
+      fill.className="cap-fill "+(pct>=100?"cap-danger":pct>=80?"cap-warn":"cap-ok")
+      const fullBox=document.getElementById("capFullBox")
+      const btn=document.getElementById("submitBtn")
+      if(d.full){fullBox.style.display="block";btn.disabled=true;btn.textContent="⛔ Block Full"}
+      else{fullBox.style.display="none";btn.disabled=false;btn.textContent="✅ Check In"}
+    }catch(e){}
+  }
+
+  // Frequent check
+  let _ft
+  async function checkFreq(){
+    clearTimeout(_ft)
+    _ft=setTimeout(async()=>{
+      const phone=document.getElementById("ciPhone").value.trim()
+      if(phone.length<8)return
+      try{
+        // Try fetching all visitors with admin token (fallback if not logged in)
+        const token=localStorage.getItem("adminToken")||""
+        const res=await fetch(API+"/api/visitors",{headers:{"x-admin-token":token}})
+        if(!res.ok)return
+        const all=await res.json()
+        const prev=all.filter(v=>v.phone===phone)
+        if(prev.length>=2){
+          document.getElementById("freqBadge").classList.add("show")
+          document.getElementById("freqSub").textContent=prev.length+" previous visits"
+          if(prev[0]?.name && !document.getElementById("ciName").value)
+            document.getElementById("ciName").value=prev[0].name
+        }else{document.getElementById("freqBadge").classList.remove("show")}
+      }catch(e){}
+    },600)
+  }
+
+  // Check in
+  async function doCheckIn(){
+    const name=document.getElementById("ciName").value.trim()
+    const phone=document.getElementById("ciPhone").value.trim()
+    const block=document.getElementById("ciBlock").value
+    const btn=document.getElementById("submitBtn")
+    const err=document.getElementById("errMsg");err.style.display="none"
+    if(!name||!phone){err.textContent="Please enter name and phone.";err.style.display="block";return}
+    btn.disabled=true;btn.textContent="Checking in…"
+    try{
+      const res=await fetch(API+"/api/visitors",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name,phone,block,photoData:_photo})
+      })
+      const d=await res.json()
+      if(!res.ok){
+        if(d.full){document.getElementById("capFullBox").style.display="block";document.getElementById("capFullText").textContent=d.error;btn.textContent="⛔ Block Full";return}
+        throw new Error(d.error||"Check-in failed")
+      }
+      _vId=d.id;_pass=d.passCode
+      if(tokenParam) fetch(`${API}/api/pre-register/${tokenParam}/use`,{method:"PATCH"}).catch(()=>{})
+      document.getElementById("formView").style.display="none"
+      document.getElementById("successView").style.display="block"
+      document.getElementById("successMsg").textContent=`Welcome, ${name}! Checked in at ${block}.`
+      document.getElementById("successCode").textContent=_pass
+      if(d.isFrequent) document.getElementById("successEmoji").textContent="⭐"
+      if(typeof QRCode!=="undefined"){
+        QRCode.toCanvas(document.getElementById("passQR"),`CAMPUSNAV-PASS:${_pass}:${name}`,{width:140,margin:1},()=>{})
+      }
+    }catch(e){err.textContent=e.message;err.style.display="block";btn.disabled=false;btn.textContent="✅ Check In"}
+  }
+
+  // Share pass
+  function sharePass(){
+    const txt=`CampusNav Visitor Pass\nCode: ${_pass}\nSathyabama IST`
+    if(navigator.share) navigator.share({title:"Visitor Pass",text:txt})
+    else{navigator.clipboard.writeText(txt);alert("Pass code copied!")}
+  }
+
+  // Star rating
+  function setStar(n){
+    _rating=n
+    document.querySelectorAll(".star").forEach((s,i)=>s.classList.toggle("active",i<n))
+  }
+
+  async function submitFeedback(){
+    if(!_rating){alert("Please select a rating.");return}
+    const fb=document.getElementById("feedbackTxt").value.trim()
+    try{
+      await fetch(`${API}/api/visitors/${_vId}/feedback`,{
+        method:"PATCH",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({rating:_rating,feedback:fb})
+      })
+      document.getElementById("ratingSection").innerHTML=`<div style="color:#16a34a;font-weight:700;text-align:center;padding:10px;">✅ Thank you for your feedback!</div>`
+    }catch(e){alert("Could not submit feedback.")}
+  }
+
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&document.getElementById("formView").style.display!=="none") doCheckIn()
+  })
+</script>
+</body>
+</html>

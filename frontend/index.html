@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusNav · Sathyabama IST</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <!-- QR Code + Html5Qrcode scanner -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Leaflet Routing Machine (OSM-OSRM turn-by-turn) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+
+  <script>
+    (function(){ document.documentElement.setAttribute("data-theme", localStorage.getItem("theme")||"light") })()
+  </script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- TOP STRIP -->
+<header class="top-strip">
+  <div class="top-brand">
+    <span class="top-brand-name">Sathyabama Institute of Science and Technology</span>
+    <span class="top-brand-tagline">Digital gateway for campus navigation &amp; visitor management</span>
+  </div>
+  <div class="top-links">
+    <a href="guard.html" class="top-link">🛡️ Guard</a>
+    <a href="login.html" class="top-link">🔐 Admin</a>
+  </div>
+</header>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="logo">
+    <i class="fa-solid fa-location-dot glow-icon"></i>
+    <span class="logo-text">CampusNav</span>
+  </div>
+  <div class="nav-actions">
+    <div class="api-status" id="apiStatus" title="Backend status">
+      <span class="api-dot" id="apiDot"></span>
+      <span class="api-label" id="apiLabel">Connecting…</span>
+    </div>
+    <button id="themeToggleBtn" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+      <i class="fa-solid fa-moon"></i>
+    </button>
+    <button class="icon-btn" onclick="toggleScanner()" aria-label="Scan QR">
+      <i class="fa-solid fa-qrcode"></i>
+    </button>
+    <button class="sos-nav-btn" onclick="alertSOS()">SOS</button>
+  </div>
+</nav>
+
+<!-- MAIN APP -->
+<div class="app-shell">
+<main class="app-main">
+
+  <!-- ══════════════════════════════════════════
+       SECTION 1 — GPS MAP
+  ══════════════════════════════════════════ -->
+  <section class="card map-card">
+    <header class="section-header">
+      <div>
+        <h2 class="section-title">
+          <i class="fa-solid fa-map-location-dot glow-icon" style="font-size:18px;margin-right:6px;"></i>
+          Campus Map &amp; Navigation
+        </h2>
+        <p class="section-subtitle">Live GPS · Real-time occupancy · Turn-by-turn directions</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="block-btn" onclick="locateMe()" id="locateMeBtn">
+          <i class="fa-solid fa-crosshairs"></i> My Location
+        </button>
+        <button class="block-btn" onclick="openGoogleMaps()">
+          <i class="fa-brands fa-google"></i> Google Maps
+        </button>
+      </div>
+    </header>
+
+    <!-- Destination search -->
+    <div class="search-row">
+      <div class="search-wrap">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input id="searchBox" type="text" placeholder="Search: IT Block, Library, Canteen…"
+               onkeyup="if(event.key==='Enter')searchBuilding()"
+               list="buildingSuggestions" autocomplete="off">
+        <datalist id="buildingSuggestions">
+          <option value="Admin Block"><option value="IT Block"><option value="CSE Department">
+          <option value="ECE Department"><option value="Library"><option value="Canteen">
+          <option value="Auditorium"><option value="Boys Hostel"><option value="Girls Hostel">
+          <option value="Sports Complex"><option value="Medical Center"><option value="Main Gate">
+        </datalist>
+      </div>
+      <button class="primary-button" onclick="searchBuilding()">
+        <i class="fa-solid fa-route"></i> Navigate
+      </button>
+    </div>
+
+    <!-- Route info strip -->
+    <div class="route-strip" id="routeStrip" style="display:none;">
+      <span class="route-from-to" id="routeText">—</span>
+      <span class="route-dist" id="distanceInfo"></span>
+      <button class="route-clear" onclick="clearRoute()">✕ Clear</button>
+    </div>
+
+    <!-- THE MAP -->
+    <div id="map"></div>
+
+    <!-- Directions panel (turn-by-turn) -->
+    <div class="directions-panel" id="directionsPanel" style="display:none;">
+      <div class="dir-header">
+        <i class="fa-solid fa-diamond-turn-right" style="color:#2563eb;"></i>
+        <span id="dirTitle">Turn-by-turn directions</span>
+        <button onclick="document.getElementById('directionsPanel').style.display='none'" style="margin-left:auto;background:none;border:none;cursor:pointer;color:#64748b;font-size:16px;">✕</button>
+      </div>
+      <ol class="dir-steps" id="directionSteps"></ol>
+    </div>
+
+    <!-- Quick navigation buttons -->
+    <div class="quick-nav">
+      <p class="quick-nav-label">Quick navigate from Main Gate →</p>
+      <div class="block-grid">
+        <button class="block-btn" onclick="navigate('Admin Block')">🏢 Admin</button>
+        <button class="block-btn" onclick="navigate('IT Block')">💻 IT Block</button>
+        <button class="block-btn" onclick="navigate('Library')">📚 Library</button>
+        <button class="block-btn" onclick="navigate('Canteen')">🍽️ Canteen</button>
+        <button class="block-btn" onclick="navigate('CSE Department')">🖥️ CSE</button>
+        <button class="block-btn" onclick="navigate('Auditorium')">🎭 Auditorium</button>
+        <button class="block-btn" onclick="navigate('Sports Complex')">🏅 Sports</button>
+        <button class="block-btn" onclick="navigate('Medical Center')">🏥 Medical</button>
+      </div>
+    </div>
+
+    <!-- Directions from/to selector -->
+    <div class="directions-form">
+      <h3 class="dir-form-title"><i class="fa-solid fa-diamond-turn-right"></i> Get Step-by-Step Directions</h3>
+      <div class="dir-selects">
+        <div class="field">
+          <label>From</label>
+          <select id="dirFrom">
+            <option>Main Gate</option><option>Admin Block</option><option>IT Block</option>
+            <option>CSE Department</option><option>ECE Department</option><option>Library</option>
+            <option>Canteen</option><option>Auditorium</option><option>Boys Hostel</option>
+            <option>Girls Hostel</option><option>Sports Complex</option><option>Medical Center</option>
+          </select>
+        </div>
+        <div class="dir-swap" onclick="swapDirections()"><i class="fa-solid fa-arrows-rotate"></i></div>
+        <div class="field">
+          <label>To</label>
+          <select id="dirTo">
+            <option>Admin Block</option><option>IT Block</option><option>CSE Department</option>
+            <option>ECE Department</option><option>Library</option><option>Canteen</option>
+            <option>Auditorium</option><option>Boys Hostel</option><option>Girls Hostel</option>
+            <option>Sports Complex</option><option>Medical Center</option><option>Main Gate</option>
+          </select>
+        </div>
+      </div>
+      <button class="primary-button" onclick="getDirections()" style="margin-top:10px;width:100%;">
+        <i class="fa-solid fa-diamond-turn-right"></i> Get Directions
+      </button>
+    </div>
+
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 2 — VISITOR CHECK-IN
+  ══════════════════════════════════════════ -->
+  <section class="card" id="checkinSection">
+    <header class="section-header">
+      <div>
+        <h2 class="section-title">
+          <i class="fa-solid fa-user-check glow-icon" style="font-size:18px;margin-right:6px;"></i>
+          Visitor Check-In
+        </h2>
+        <p class="section-subtitle">Register yourself to enter the campus.</p>
+      </div>
+    </header>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="visitorName">Full Name</label>
+        <input id="visitorName" type="text" placeholder="e.g. Arun Kumar" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="visitorPhone">Phone Number</label>
+        <input id="visitorPhone" type="tel" placeholder="e.g. 9876543210" autocomplete="tel">
+      </div>
+      <div class="field">
+        <label for="visitorBlock">Destination Block</label>
+        <select id="visitorBlock" onchange="updateCapacityBar()">
+          <option>Admin Block</option><option>IT Block</option><option>CSE Department</option>
+          <option>ECE Department</option><option>Library</option><option>Canteen</option>
+          <option>Auditorium</option><option>Boys Hostel</option><option>Girls Hostel</option>
+          <option>Sports Complex</option><option>Medical Center</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Capacity bar -->
+    <div id="capacityWrap" style="margin:10px 0 14px;">
+      <div class="cap-bar-label">
+        <span id="capLabelText">Block capacity</span>
+        <span id="capPctText">—</span>
+      </div>
+      <div class="cap-bar-track"><div class="cap-bar-fill" id="capFill"></div></div>
+    </div>
+
+    <!-- Frequent visitor notice -->
+    <div class="frequent-badge" id="freqBadge">
+      <span>⭐</span>
+      <div>
+        <div class="frequent-text">Frequent Visitor</div>
+        <div class="frequent-sub" id="freqSub">Welcome back!</div>
+      </div>
+    </div>
+
+    <button class="primary-button" id="checkinBtn" onclick="registerVisitor()">
+      <i class="fa-solid fa-right-to-bracket"></i>
+      <span>Check In</span>
+    </button>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 3 — LIVE DASHBOARD
+  ══════════════════════════════════════════ -->
+  <section class="card">
+    <header class="section-header">
+      <div>
+        <h2 class="section-title">
+          <i class="fa-solid fa-chart-line glow-icon" style="font-size:18px;margin-right:6px;"></i>
+          Live Campus Status
+        </h2>
+        <p class="section-subtitle">Real-time visitor tracking</p>
+      </div>
+    </header>
+
+    <div class="dashboard">
+      <div class="dashboard-card blue">
+        <h3 id="totalVisitors">—</h3>
+        <p>Total Today</p>
+      </div>
+      <div class="dashboard-card green">
+        <h3 id="insideVisitors">—</h3>
+        <p>Inside Now</p>
+      </div>
+      <div class="dashboard-card violet">
+        <h3 id="popularBlockDashboard" style="font-size:16px;margin-top:4px;">—</h3>
+        <p>Most Visited</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 4 — VISITOR LIST
+  ══════════════════════════════════════════ -->
+  <section class="card">
+    <header class="section-header">
+      <div>
+        <h2 class="section-title">
+          <i class="fa-solid fa-users glow-icon" style="font-size:18px;margin-right:6px;"></i>
+          Visitor Log
+        </h2>
+        <p class="section-subtitle">Today's visitor activity</p>
+      </div>
+      <span class="badge" id="visitorCountBadge">0 active</span>
+    </header>
+
+    <div class="table-toolbar">
+      <select id="visitorFilter" onchange="filterVisitors()">
+        <option value="all">All blocks</option>
+        <option>Admin Block</option><option>IT Block</option><option>Library</option>
+        <option>Canteen</option><option>CSE Department</option><option>Auditorium</option>
+      </select>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th><th>Phone</th><th>Block</th>
+            <th>Arrival</th><th>Exit</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="visitorList">
+          <tr><td colspan="6" class="empty-state-cell">No visitors yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 5 — ANNOUNCEMENTS
+  ══════════════════════════════════════════ -->
+  <section class="card">
+    <header class="section-header">
+      <div>
+        <h2 class="section-title">
+          <i class="fa-solid fa-bullhorn glow-icon" style="font-size:18px;margin-right:6px;"></i>
+          Announcements
+        </h2>
+        <p class="section-subtitle" id="annCount">Loading…</p>
+      </div>
+    </header>
+    <div id="announcementsContainer">
+      <p class="empty-state-cell">Loading announcements…</p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 6 — QR CODES
+  ══════════════════════════════════════════ -->
+  <section class="card">
+    <header class="section-header">
+      <div>
+        <h2 class="section-title">
+          <i class="fa-solid fa-qrcode glow-icon" style="font-size:18px;margin-right:6px;"></i>
+          Block QR Codes
+        </h2>
+        <p class="section-subtitle">Scan to check in at each block entrance.</p>
+      </div>
+    </header>
+    <div id="blockQRContainer" class="qr-grid"></div>
+  </section>
+
+</main>
+
+<!-- QUICK LINKS BAR -->
+<div class="quick-links-bar">
+  <a href="checkin.html" class="qlink qlink-blue">📱 Visitor Check-In</a>
+  <a href="guard.html"   class="qlink qlink-green">🛡️ Guard View</a>
+  <a href="login.html"   class="qlink qlink-violet">🔐 Admin Dashboard</a>
+</div>
+
+<!-- FOOTER -->
+<footer class="app-footer">
+  <div class="footer-inner">
+    <p class="footer-main">
+      © <span id="yearSpan"></span> &nbsp;Sathyabama Institute of Science and Technology · CampusNav v4
+    </p>
+    <p class="footer-credits">
+      Built with ❤️ for smart campus navigation &nbsp;·&nbsp;
+      Maps &amp; GPS: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+      &amp; <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet.js</a> &nbsp;·&nbsp;
+      Routing: <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a> &nbsp;·&nbsp;
+      Google Maps integration via
+      <a href="https://maps.google.com" target="_blank" rel="noopener">Google Maps</a>
+    </p>
+    <p class="footer-credits">
+      Icons: <a href="https://fontawesome.com" target="_blank" rel="noopener">Font Awesome</a> &nbsp;·&nbsp;
+      QR: <a href="https://github.com/soldair/node-qrcode" target="_blank" rel="noopener">node-qrcode</a> &nbsp;·&nbsp;
+      Fonts: <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>
+    </p>
+  </div>
+</footer>
+
+</div><!-- /app-shell -->
+
+<!-- FLOAT BUTTONS -->
+<button class="floating share" onclick="sharePage()" aria-label="Share"><i class="fa-solid fa-share-nodes"></i></button>
+<button class="floating help"  onclick="callHelp()" aria-label="Call help"><i class="fa-solid fa-phone"></i></button>
+<button class="floating sos"   onclick="alertSOS()">SOS</button>
+
+<!-- SOS OVERLAY -->
+<div class="sos-overlay" id="sosOverlay">
+  <div class="sos-panel">
+    <div class="sos-icon">🚨</div>
+    <div class="sos-title">Emergency SOS</div>
+    <p class="sos-body">Your GPS location is being retrieved. Campus security will be notified.</p>
+    <a id="sosLocation" class="sos-loc" href="#" target="_blank">Fetching GPS location…</a>
+    <div class="sos-actions">
+      <button class="sos-btn sos-btn-call" onclick="window.location.href='tel:04424503150'">📞 Security</button>
+      <button class="sos-btn sos-btn-amb"  onclick="window.location.href='tel:108'">🚑 Ambulance</button>
+      <button class="sos-btn sos-btn-close" onclick="closeSOS()">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR SCANNER OVERLAY -->
+<div class="scanner-overlay" id="scannerOverlay" aria-hidden="true">
+  <div class="scanner-panel">
+    <div class="scanner-header">
+      <span class="scanner-title">Scan Campus QR</span>
+      <button class="scanner-close" onclick="toggleScanner()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="reader" class="scanner-box"></div>
+    <p class="scanner-hint">Point at a campus block QR code to navigate instantly.</p>
+  </div>
+</div>
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
